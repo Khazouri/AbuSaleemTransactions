@@ -12,6 +12,7 @@ use App\Models\Meeting;
 use App\Models\MeetingRequest;
 use App\Models\Request;
 use App\Models\RequestStatusHistory;
+use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Observers\ReportCacheObserver;
 use App\Observers\RequestStatusNoticeObserver;
@@ -20,6 +21,7 @@ use App\Services\Lifecycle\RequestResponsibilityService;
 use App\Services\Sms\LogSmsSender;
 use App\Services\WorkflowStageCount;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -119,5 +121,15 @@ class AppServiceProvider extends ServiceProvider
         // Observing the row rather than the eight writers is what makes
         // "status-only moves fire nothing" structurally unrepeatable.
         RequestStatusHistory::observe(RequestStatusNoticeObserver::class);
+
+        // Nabd's review (2026-11-24): sign-in checks is_active, but a token
+        // issued before the account was deactivated kept working until it
+        // expired. Checking here covers every auth:sanctum request at once.
+        // A soft-deleted user's tokenable loads as null, so it fails too.
+        Sanctum::authenticateAccessTokensUsing(
+            fn ($token, bool $isValid) => $isValid
+                && $token->tokenable instanceof User
+                && $token->tokenable->is_active,
+        );
     }
 }

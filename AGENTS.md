@@ -55,7 +55,10 @@ Key architectural facts worth knowing before changing things:
 
 - **Auth**: Sanctum bearer tokens, not cookies/sessions. Token lives in
   `localStorage` on the frontend; `auth:sanctum` middleware on the backend.
-  Login is rate-limited (`throttle:6,1`).
+  Login is rate-limited (`throttle:6,1`). A token is refused on every request
+  once its account is inactive or soft-deleted
+  (`Sanctum::authenticateAccessTokensUsing()` in `AppServiceProvider`), and the
+  Users screen deletes the tokens when it deactivates or deletes an account.
 - **ERP single sign-on (user decision 2026-10-23)** is OAuth 2.0 authorization
   code + PKCE, with the EmployeePlus ERP (`ep.scco.ly`) as the authorization
   server. The ERP only proves identity. `ErpIdentity` redeems the code server to

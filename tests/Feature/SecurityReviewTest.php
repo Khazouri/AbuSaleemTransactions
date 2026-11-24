@@ -128,6 +128,43 @@ class SecurityReviewTest extends TestCase
             ->assertStatus(422);
     }
 
+    /**
+     * Nabd (2026-11-24): a token issued before the account was deactivated
+     * still answered 200, because is_active was checked only at sign-in.
+     */
+    public function test_a_token_stops_working_once_its_account_is_deactivated_or_deleted(): void
+    {
+        foreach (['deactivated' => fn (User $u) => $u->update(['is_active' => false]),
+            'deleted' => fn (User $u) => $u->delete()] as $case => $end) {
+            $user = $this->userWithRole('R01');
+            $token = $user->createToken('test')->plainTextToken;
+            $this->withToken($token)->getJson('/api/auth/me')->assertOk();
+
+            $end($user);
+            $this->app['auth']->forgetGuards();
+
+            $this->withToken($token)->getJson('/api/auth/me')
+                ->assertUnauthorized();
+        }
+    }
+
+    public function test_deactivating_or_deleting_an_account_on_the_users_screen_revokes_its_tokens(): void
+    {
+        $admin = User::where('email', 'admin@abusaleem.test')->firstOrFail();
+
+        $deactivated = $this->userWithRole('R01');
+        $deactivated->createToken('test');
+        $this->actingAs($admin, 'sanctum')
+            ->patchJson("/api/users/{$deactivated->id}/toggle-active")->assertOk();
+        $this->assertSame(0, $deactivated->tokens()->count());
+
+        $deleted = $this->userWithRole('R01');
+        $deleted->createToken('test');
+        $this->actingAs($admin, 'sanctum')
+            ->deleteJson("/api/users/{$deleted->id}")->assertNoContent();
+        $this->assertSame(0, $deleted->tokens()->count());
+    }
+
     private function userWithRole(string $roleCode): User
     {
         $user = User::factory()->create(['is_active' => true]);

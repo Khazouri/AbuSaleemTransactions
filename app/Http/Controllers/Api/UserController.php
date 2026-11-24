@@ -78,7 +78,7 @@ class UserController extends Controller
             $user->roles()->sync(array_unique([...$request->validated('role_ids'), ...$heldSoleRoles]));
         }
 
-        $this->releaseHeadSlots($user);
+        $this->releaseWhatItNoLongerHolds($user);
 
         return new UserResource($user->load('department', 'roles', 'manager'));
     }
@@ -102,7 +102,7 @@ class UserController extends Controller
         }
 
         $user->update(['is_active' => ! $user->is_active]);
-        $this->releaseHeadSlots($user);
+        $this->releaseWhatItNoLongerHolds($user);
 
         return new UserResource($user->load('department', 'roles', 'manager'));
     }
@@ -121,7 +121,7 @@ class UserController extends Controller
         }
 
         $user->delete();
-        $this->releaseHeadSlots($user);
+        $this->releaseWhatItNoLongerHolds($user);
 
         return response()->json(null, 204);
     }
@@ -151,9 +151,18 @@ class UserController extends Controller
      * same rule UpdateDepartmentRequest enforces on the way in (an active,
      * live member of that department). A soft delete fires no FK action, so
      * without this the hierarchy view would name someone who has left.
+     *
+     * A deactivated or deleted account also loses its tokens (Nabd's review,
+     * 2026-11-24). AppServiceProvider's Sanctum check already refuses them,
+     * but deleting them means re-enabling the account does not bring back a
+     * session issued before it was switched off.
      */
-    private function releaseHeadSlots(User $user): void
+    private function releaseWhatItNoLongerHolds(User $user): void
     {
+        if (! $user->is_active || $user->trashed()) {
+            $user->tokens()->delete();
+        }
+
         Department::query()
             ->where('manager_user_id', $user->id)
             ->when(
