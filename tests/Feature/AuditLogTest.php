@@ -129,8 +129,8 @@ class AuditLogTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        // No roles at all — the audit screen grants `view` to every seeded
-        // role, so an unrolled account is the only way to be denied.
+        // No roles at all. A working role (R01 and the rest) is refused too
+        // since 2026-11-21; SecurityReviewTest pins that.
         $stranger = User::create([
             'name' => 'بدون صلاحيات',
             'email' => 'stranger@abusaleem.test',

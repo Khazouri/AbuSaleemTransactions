@@ -273,7 +273,14 @@ class RequestVisibility
                     // every user through the whereNull branch just below.
                     ->where('workflow_transitions.requires_creator', false)
                     ->where(function ($role) use ($roleIds) {
-                        $role->whereNull('workflow_transitions.required_role_id');
+                        // A role-less row is the manager's; the manager clause
+                        // below says whose. One with no role and no flag names
+                        // nobody, so it shows the file to nobody (Nabd's
+                        // security review, 2026-11-21), not to every account.
+                        $role->where(function ($managerRow) {
+                            $managerRow->whereNull('workflow_transitions.required_role_id')
+                                ->where('workflow_transitions.requires_submitter_manager', true);
+                        });
 
                         if ($roleIds->isNotEmpty()) {
                             $role->orWhereIn('workflow_transitions.required_role_id', $roleIds);

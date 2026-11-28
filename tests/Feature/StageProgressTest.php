@@ -97,7 +97,7 @@ class StageProgressTest extends TestCase
         $employee = $this->userWithRole('R01');
         $this->requestAtStage($employee, 'requirements_check');
 
-        $this->actingAs($employee, 'sanctum')
+        $this->actingAs($this->userWithRole('R06'), 'sanctum')
             ->getJson('/api/reports/requests')
             ->assertOk()
             ->assertJsonPath('data.0.stage_progress.total', WorkflowStage::count())

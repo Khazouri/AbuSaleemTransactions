@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\WorkflowStage;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\GrantsViewOnly;
 use Tests\TestCase;
 
 /**
@@ -33,6 +34,7 @@ use Tests\TestCase;
  */
 class RegisterTest extends TestCase
 {
+    use GrantsViewOnly;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -352,15 +354,15 @@ class RegisterTest extends TestCase
     {
         $this->fixtureRequest();
 
-        // R01 deliberately: this test is about the `export` tier, and R01
-        // holds `registers,view` (seeded '*') without it. Their view is now
-        // narrowed to their own files — which is exactly what the scoping test
-        // below pins — so this only asserts the status codes.
-        $this->actingAs($this->userWithRole('R01'), 'sanctum')
+        // A view-only role: every seeded reader (R06/R07) also exports since
+        // 2026-11-21. Its view is narrowed to its own files, which the scoping
+        // test below pins, so this only asserts the status codes.
+        $reader = $this->grantViewOnly($this->userWithRole('R01'), 'registers');
+        $this->actingAs($reader, 'sanctum')
             ->getJson('/api/registers/incoming')
             ->assertOk();
 
-        $this->actingAs($this->userWithRole('R01'), 'sanctum')
+        $this->actingAs($reader, 'sanctum')
             ->get('/api/registers/incoming/export')
             ->assertForbidden();
     }
@@ -379,7 +381,7 @@ class RegisterTest extends TestCase
         $mine = $this->fixtureRequest('طلبي أنا');
         $theirs = $this->fixtureRequest('طلب زميل');
 
-        $employee = $mine->createdBy;
+        $employee = $this->grantViewOnly($mine->createdBy, 'registers');
 
         $rows = collect(
             $this->actingAs($employee, 'sanctum')

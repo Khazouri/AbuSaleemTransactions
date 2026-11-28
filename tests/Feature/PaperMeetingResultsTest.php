@@ -320,7 +320,7 @@ class PaperMeetingResultsTest extends TestCase
             $item->id => ['recommendation' => 'approve', 'approving_authority' => 'dean'],
         ])->assertOk();
 
-        $this->actingAs($rapporteur, 'sanctum')
+        $this->actingAs($this->userWith('R07'), 'sanctum')
             ->getJson('/api/registers/minutes')
             ->assertOk()
             ->assertJsonPath('meta.total', 1);

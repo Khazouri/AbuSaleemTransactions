@@ -726,6 +726,13 @@ class WorkflowService
             return false;
         }
 
+        // A rule naming no role, no manager and no filer names nobody. The
+        // designer refuses one; this keeps a hand-edited row from being
+        // everyone's (Nabd's security review, 2026-11-21).
+        if ($rule->required_role_id === null && ! $rule->requires_submitter_manager && ! $rule->requires_creator) {
+            return false;
+        }
+
         // A manager-gated row is the subject's own direct manager's decision
         // and, while that manager is live, nobody else's — an admin
         // included. 2026-09-26 (user decision): R08 may act only when there

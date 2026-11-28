@@ -22,6 +22,7 @@ use App\Services\Performance\PerformanceIndicatorService;
 use App\Services\Performance\TimeCardCompiler;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\GrantsViewOnly;
 use Tests\TestCase;
 
 /**
@@ -34,6 +35,7 @@ use Tests\TestCase;
  */
 class PerformanceIndicatorTest extends TestCase
 {
+    use GrantsViewOnly;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -128,7 +130,7 @@ class PerformanceIndicatorTest extends TestCase
     /** Art. 106's table has twelve rows; the endpoint returns exactly those. */
     public function test_the_endpoint_returns_art_106s_twelve_indicators_in_order(): void
     {
-        $response = $this->actingAs($this->userWithRole('R01'), 'sanctum')
+        $response = $this->actingAs($this->userWithRole('R07'), 'sanctum')
             ->getJson('/api/reports/performance/indicators')
             ->assertOk();
 
@@ -393,7 +395,7 @@ class PerformanceIndicatorTest extends TestCase
     /** The summary tallies every condition, including the ones firing on nothing. */
     public function test_the_warning_summary_lists_every_condition(): void
     {
-        $response = $this->actingAs($this->userWithRole('R01'), 'sanctum')
+        $response = $this->actingAs($this->userWithRole('R07'), 'sanctum')
             ->getJson('/api/reports/performance/warnings')
             ->assertOk();
 
@@ -487,7 +489,7 @@ class PerformanceIndicatorTest extends TestCase
     public function test_the_three_periodic_reports_return_their_own_sections(): void
     {
         $this->walkedRequest();
-        $reader = $this->userWithRole('R01');
+        $reader = $this->userWithRole('R07');
 
         foreach (['periodic' => 'Art. 107', 'monthly' => 'Appendix 39', 'annual' => 'Appendix 40'] as $key => $source) {
             $response = $this->actingAs($reader, 'sanctum')
@@ -511,7 +513,7 @@ class PerformanceIndicatorTest extends TestCase
         $stuck->status_id = RequestStatus::where('code', 'incomplete')->value('id');
         $stuck->save();
 
-        $response = $this->actingAs($this->userWithRole('R01'), 'sanctum')
+        $response = $this->actingAs($this->userWithRole('R07'), 'sanctum')
             ->getJson('/api/reports/performance/periodic/monthly')
             ->assertOk();
 
@@ -531,7 +533,7 @@ class PerformanceIndicatorTest extends TestCase
      */
     public function test_the_reports_name_the_sections_they_cannot_compute(): void
     {
-        $response = $this->actingAs($this->userWithRole('R01'), 'sanctum')
+        $response = $this->actingAs($this->userWithRole('R07'), 'sanctum')
             ->getJson('/api/reports/performance/periodic/annual')
             ->assertOk();
 
@@ -542,7 +544,7 @@ class PerformanceIndicatorTest extends TestCase
     /** A URL naming a report that does not exist is a 404. */
     public function test_an_unknown_periodic_report_is_not_found(): void
     {
-        $this->actingAs($this->userWithRole('R01'), 'sanctum')
+        $this->actingAs($this->userWithRole('R07'), 'sanctum')
             ->getJson('/api/reports/performance/periodic/quarterly')
             ->assertNotFound();
     }
@@ -564,10 +566,10 @@ class PerformanceIndicatorTest extends TestCase
         $this->assertSame('%PDF', substr($pdf->getContent(), 0, 4));
     }
 
-    /** Reading the indicators is broad; carrying a report out as a file is not. */
+    /** Reading the indicators and carrying a report out as a file are separate grants. */
     public function test_export_is_refused_without_the_export_grant(): void
     {
-        $reader = $this->userWithRole('R01');
+        $reader = $this->grantViewOnly($this->userWithRole('R01'), 'reports');
 
         $this->actingAs($reader, 'sanctum')
             ->getJson('/api/reports/performance/indicators')

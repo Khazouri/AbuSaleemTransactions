@@ -13,11 +13,13 @@ use App\Models\WorkflowStage;
 use App\Models\WorkflowTransition;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\GrantsViewOnly;
 use Tests\TestCase;
 
 /** Stage 24 — dashboard KPIs, the reports screen, and its exports. */
 class DashboardReportTest extends TestCase
 {
+    use GrantsViewOnly;
     use RefreshDatabase;
 
     protected function setUp(): void
@@ -250,13 +252,13 @@ class DashboardReportTest extends TestCase
     }
 
     /**
-     * Viewing the numbers and walking out with a file are separate grants:
-     * `reports` seeds view to everyone but export only to R06/R07.
+     * Viewing the numbers and walking out with a file are separate grants.
+     * Every seeded reader (R06/R07) holds both, so the reader is a custom role.
      */
     public function test_export_requires_the_export_permission_while_viewing_does_not(): void
     {
         $this->buildFixture();
-        $reviewer = $this->userWithRole('R02');
+        $reviewer = $this->grantViewOnly($this->userWithRole('R02'), 'reports');
 
         $this->actingAs($reviewer, 'sanctum')
             ->getJson('/api/reports/requests')
@@ -288,11 +290,12 @@ class DashboardReportTest extends TestCase
         $this->assertStringContainsString('audit-log-', $export->headers->get('Content-Disposition'));
         $this->assertStringStartsWith('PK', $export->getContent());
 
-        // R02 can read the trail on screen but not take a copy of it.
-        $this->actingAs($this->userWithRole('R02'), 'sanctum')
+        // A view-only role can read the trail on screen but not take a copy of it.
+        $reader = $this->grantViewOnly($this->userWithRole('R02'), 'audit_log');
+        $this->actingAs($reader, 'sanctum')
             ->getJson('/api/audit-logs')
             ->assertOk();
-        $this->actingAs($this->userWithRole('R02'), 'sanctum')
+        $this->actingAs($reader, 'sanctum')
             ->getJson('/api/audit-logs/export')
             ->assertForbidden();
     }

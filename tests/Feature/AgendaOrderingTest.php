@@ -191,7 +191,8 @@ class AgendaOrderingTest extends TestCase
         $this->agendaItem($meeting, $this->deferredRequest('AGAIN'), 1);
 
         $rows = collect(
-            $this->actingAs($head, 'sanctum')
+            // R07: the registers are the senior roles' since 2026-11-21.
+            $this->actingAs($this->userWithRole('R07'), 'sanctum')
                 ->getJson('/api/registers/agenda')
                 ->assertOk()
                 ->json('data'),
