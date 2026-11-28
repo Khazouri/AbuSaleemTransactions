@@ -19,6 +19,25 @@ What happened / what's left / what to watch out for. 2-4 sentences.
 ```
 
 ---
+### 2026-11-28 11:30 EET — Claude — This repo is the ERP (EmployeePlus) version; Nabd lives in its own repo
+
+User decision (2026-11-28): two separate versions. This repo (Khazouri/AbuSaleemTransactions) continues from `00dfcb9`,
+the last commit before any Nabd work, so it keeps the EmployeePlus SSO, the ERP summary endpoint and the cPanel deploy.
+The Nabd version (Docker, Nabd OIDC, notifications to Nabd, branding) is smartcode-ly/hr-committee, and nothing from it
+belongs here unless the user asks.
+
+The fixes from the Nabd line that don't depend on Nabd were backported:
+- `8810e03`'s app part: the audit log, reports and registers go to R06/R07/R08 (migration `restrict_oversight_screens`,
+  same file name as on Nabd's line), and a rule with no actor fails closed. Its Docker/DEPLOY.md parts were left out;
+- the dependency updates: the `laravel/framework` pin is now `^12.71`, and `composer update` was run for framework,
+  phpspreadsheet and symfony, plus `npm audit fix`. Both lockfiles were regenerated on this tree, and both audits are clean;
+- `94780a6`: a token stops working once its account is inactive or deleted;
+- `d9210c2`: the «أ س» favicon and the apple-touch-icon.
+
+Verified: PHPUnit 899 / 8013 + maintenance 20 / 170 and 9 / 27, Pint clean, build (`dist` committed, `https://transactions.scco.ly/api` in the bundle),
+parity 1906, `aislop ci` exit 0. The shared MySQL already has the migration.
+
+---
 ### 2026-11-14 12:40 EET — Claude — The learning centre uploads a folder of videos at once (complete)
 
 Built per the plan below, frontend only: no server change, no migration. The single upload now shares `readDuration()`,
